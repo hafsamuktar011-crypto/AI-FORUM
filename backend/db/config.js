@@ -5,9 +5,9 @@ import mysql from "mysql2/promise";
 // Database connection pool
 export const db = mysql.createPool({
   host: process.env.DB_HOST || "localhost",
-  user: process.env.DB_USER || "forum-admin",
+  user: process.env.DB_USER || "ai_admin",
   password: process.env.DB_PASS || "",
-  database: process.env.DB_NAME || "AI_forum",
+  database: process.env.DB_NAME || "ai-powered-forum",
 });
 
 // Function to ensure that SQL parameters are provided and valid
