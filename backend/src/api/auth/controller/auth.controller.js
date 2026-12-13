@@ -1,3 +1,7 @@
+import { StatusCodes } from "http-status-codes";
+import { registerService } from "../service/auth.service.js";
+import { loginService } from "../service/auth.service.js";
+
 /**
  * Handles user login requests.
  *
@@ -14,11 +18,14 @@ export const loginController = async (req, res, next) => {
 
     res.status(StatusCodes.OK).json({
       success: true,
-      message: 'Login successful.',
+      message: "Login successful.",
       user: authResult.user,
       token: authResult.token,
-import { StatusCodes } from 'http-status-codes';
-import { registerService } from '../service/auth.service.js';
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 export const registerController = async (req, res, next) => {
   try {
@@ -33,7 +40,7 @@ export const registerController = async (req, res, next) => {
 
     res.status(StatusCodes.CREATED).json({
       success: true,
-      message: 'User registered successfully.',
+      message: "User registered successfully.",
       user: newUser,
     });
   } catch (error) {
