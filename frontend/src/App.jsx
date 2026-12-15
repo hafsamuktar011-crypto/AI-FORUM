@@ -1,7 +1,9 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { AuthProvider } from "./Context/AuthContext";
-import Landing from "./pages/Landing/Landing";
-import Auth from "../src/pages/Auth/Auth.jsx";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "./Context/AuthContext.jsx";
+import ProtectedRoute from "./Components/ProtectedRoute.jsx";
+import Landing from "./pages/Landing/Landing.jsx";
+import Auth from "./pages/Auth/Auth.jsx";
+import QuestionDetail from "./pages/QuestionDetail/QuestionDetail.jsx";
 
 function App() {
   return (
@@ -10,6 +12,15 @@ function App() {
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/auth" element={<Auth />} />
+
+          <Route
+            path="/questions/:questionHash"
+            element={
+              <ProtectedRoute>
+                <QuestionDetail />
+              </ProtectedRoute>
+            }
+          />
         </Routes>
       </AuthProvider>
     </BrowserRouter>
