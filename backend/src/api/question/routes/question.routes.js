@@ -4,11 +4,15 @@ import {
   createQuestionValidation,
   getQuestionsValidation,
   getSingleQuestionValidation,
+  // T-17
+  generateQuestionDraftCoachValidation,
 } from "../validation/question.validation.js";
 import {
   createQuestionController,
   getQuestionsController,
   getSingleQuestionController,
+  // T-17
+  generateQuestionDraftCoachController,
 } from "../controller/question.controller.js";
 
 const router = Router();
@@ -26,7 +30,15 @@ router.get("/", getQuestionsValidation, getQuestionsController);
 router.get(
   "/:questionHash",
   getSingleQuestionValidation,
-  getSingleQuestionController
+  getSingleQuestionController,
+);
+
+// T-17: POST /api/questions/draft-coach
+router.post(
+  "/draft-coach",
+  generateQuestionDraftCoachValidation,
+  generateQuestionDraftCoachController,
 );
 
 export default router;
+ter;

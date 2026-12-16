@@ -52,3 +52,25 @@ export const getSingleQuestionValidation = [
 
   validationErrorHandler,
 ];
+
+// ==========================================
+// T-17: POST /api/questions/draft-coach (My Task)
+// ==========================================
+export const generateQuestionDraftCoachValidation = [
+  body("title")
+    .optional({ nullable: true })
+    .isString()
+    .withMessage("Question title must be a string")
+    .trim(),
+
+  body("content")
+    .trim()
+    .notEmpty()
+    .withMessage("Question content is required")
+    .isString()
+    .withMessage("Question content must be a string")
+    .isLength({ min: 5 })
+    .withMessage("Question content must be at least 5 characters"),
+
+  validationErrorHandler,
+];
