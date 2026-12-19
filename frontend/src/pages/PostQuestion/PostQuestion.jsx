@@ -1,45 +1,29 @@
 /**
  * PostQuestion: ask form plus AI Draft Coach, then POST /api/questions.
- * Route: `/questions/ask`.
+ * Route: `/questions/ask` (rendered inside the main content area of Layout).
  */
-
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Bold,
-  CheckCircle2,
-  Code,
-  Italic,
-  Link2,
-  Send,
-  Sparkles,
-} from 'lucide-react';
-import {
-  createQuestion,
-  generateQuestionDraftCoach,
-} from '../../services/question/question.service.js';
+import { Bold, CheckCircle2, Code, Italic, Link2, Send, Sparkles } from 'lucide-react';
+import { createQuestion, generateQuestionDraftCoach } from '../../services/question/question.service.js';
 import styles from './PostQuestion.module.css';
+import Layout from '../../Layout/Layout.jsx';
 
-/** Minimum trimmed title length required by the API. */
 const TITLE_MIN = 5;
-/** Maximum title length required by the API. */
 const TITLE_MAX = 255;
-/** Minimum trimmed details length required by the API. */
 const CONTENT_MIN = 10;
-
 const URL_RE = /^https?:\/\/\S+$/;
 
-/** Returns true when pasted text looks like a code snippet. */
 function looksLikeCode(text) {
   const lines = text.split('\n');
   if (lines.length < 2) return false;
   const hasIndent = lines.some(l => /^[ \t]{2,}\S/.test(l));
-  const hasSyntax = /[{}();]|=>|->/.test(text) ||
+  const hasSyntax =
+    /[{}();]|=>|->/.test(text) ||
     /\b(def |function |const |let |var |class |import |return |print\(|console\.)/.test(text);
   return hasIndent || hasSyntax;
 }
 
-/** Guesses a language tag for a fenced code block. */
 function detectLang(code) {
   if (/^\s*<(!DOCTYPE|html|head|body|div|p |span|a |ul|ol|li|script|style|form|input)/im.test(code))
     return 'html';
@@ -54,15 +38,11 @@ function detectLang(code) {
   return '';
 }
 
-/**
- * Renders the ask-question form, optional AI tips, and the published success card.
- *
- * @returns {JSX.Element} The ask page UI.
- */
-export default function PostQuestion() {
+export default function PostQuestion({ onCreated }) {
   const navigate = useNavigate();
   const textareaRef = useRef(null);
   const pendingSelection = useRef(null);
+
   const [formData, setFormData] = useState({ title: '', content: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCoaching, setIsCoaching] = useState(false);
@@ -73,35 +53,24 @@ export default function PostQuestion() {
   const [publishedHash, setPublishedHash] = useState(null);
 
   const isBusy = isSubmitting || isCoaching;
-  const showCoach = Boolean(coachFeedback?.tips?.length);  // returns true if there are tips
   const tips = Array.isArray(coachFeedback?.tips) ? coachFeedback.tips : [];
+  const showCoach = Boolean(tips.length);
   const showSuccess = Boolean(success);
 
-  /**
-   * Smart paste:
-   *  - Bare URL + text selected  → [selected](url)
-   *  - Bare URL + no selection   → [](url), cursor between brackets
-   *  - Multi-line code snippet   → ```lang\ncode\n```, cursor after block
-   *  - Anything else             → default browser paste
-   */
   const handleContentPaste = useCallback(
     e => {
-      const raw   = e.clipboardData?.getData('text') ?? '';
+      const raw = e.clipboardData?.getData('text') ?? '';
       const pasted = raw.trim();
-
-      // Already fenced — let it through unchanged
       if (pasted.startsWith('```')) return;
 
-      const el      = textareaRef.current;
-      const start   = el?.selectionStart ?? formData.content.length;
-      const end     = el?.selectionEnd   ?? formData.content.length;
+      const el = textareaRef.current;
+      const start = el?.selectionStart ?? formData.content.length;
+      const end = el?.selectionEnd ?? formData.content.length;
       const content = formData.content;
 
-      // ── URL paste ────────────────────────────────────────────────────────
       if (URL_RE.test(pasted)) {
         e.preventDefault();
-        const hasSelection = start !== end;
-        if (hasSelection) {
+        if (start !== end) {
           const selected = content.slice(start, end);
           const link = `[${selected}](${pasted})`;
           const next = content.slice(0, start) + link + content.slice(end);
@@ -116,27 +85,19 @@ export default function PostQuestion() {
         return;
       }
 
-      // ── Code snippet paste ───────────────────────────────────────────────
       if (looksLikeCode(pasted)) {
         e.preventDefault();
-        const lang  = detectLang(pasted);
+        const lang = detectLang(pasted);
         const fence = `\`\`\`${lang}\n${pasted}\n\`\`\``;
-        const next  = content.slice(0, start) + fence + content.slice(end);
+        const next = content.slice(0, start) + fence + content.slice(end);
         const cursorPos = start + fence.length;
         pendingSelection.current = { start: cursorPos, end: cursorPos };
         setFormData(cur => ({ ...cur, content: next }));
       }
-      // else: normal text — browser handles it
     },
     [formData.content],
   );
 
-  /**
-   * Updates one form field and clears that field's validation error.
-   *
-   * @param {'title'|'content'} field - The field being typed.
-   * @returns {(event: import('react').ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void} The input change handler.
-   */
   const handleFieldChange = field => event => {
     setFormData(current => ({ ...current, [field]: event.target.value }));
     setFieldErrors(current =>
@@ -144,10 +105,6 @@ export default function PostQuestion() {
     );
   };
 
-  /**
-   * Restores the cursor/selection saved by applyMarkdown or applyCodeBlock
-   * after React re-renders the controlled textarea with the new value.
-   */
   useLayoutEffect(() => {
     if (pendingSelection.current === null) return;
     const { start, end } = pendingSelection.current;
@@ -158,14 +115,6 @@ export default function PostQuestion() {
     el.setSelectionRange(start, end);
   }, [formData.content]);
 
-  /**
-   * Wraps the selected details text with markdown markers and restores
-   * the cursor to a useful position after the re-render.
-   *
-   * @param {string} before - Opening markdown.
-   * @param {string} [after] - Closing markdown (defaults to `before`).
-   * @returns {void}
-   */
   const applyMarkdown = (before, after = before) => {
     const content = formData.content;
     const el = textareaRef.current;
@@ -176,17 +125,15 @@ export default function PostQuestion() {
     const next =
       content.slice(0, start) + before + selected + after + content.slice(end);
 
-    let selStart, selEnd;
+    let selStart;
+    let selEnd;
     if (after === '](url)') {
-      // Link: select the "url" placeholder so the user can type the URL right away
-      selStart = start + before.length + selected.length + 2; // skip `](`
-      selEnd = selStart + 3; // length of "url"
+      selStart = start + before.length + selected.length + 2;
+      selEnd = selStart + 3;
     } else if (!hadSelection) {
-      // No prior selection: select the "text" placeholder for immediate replacement
       selStart = start + before.length;
       selEnd = selStart + selected.length;
     } else {
-      // Had a selection: place cursor after the closing marker
       selStart = start + before.length + selected.length + after.length;
       selEnd = selStart;
     }
@@ -195,12 +142,6 @@ export default function PostQuestion() {
     setFormData(current => ({ ...current, content: next }));
   };
 
-  /**
-   * Wraps the selected text in a fenced code block and positions the cursor
-   * inside the block for immediate editing.
-   *
-   * @returns {void}
-   */
   const applyCodeBlock = () => {
     const content = formData.content;
     const el = textareaRef.current;
@@ -211,19 +152,13 @@ export default function PostQuestion() {
     const block = '```\n' + selected + '\n```';
     const next = content.slice(0, start) + block + content.slice(end);
 
-    // Select the code content between the fence markers
     pendingSelection.current = {
-      start: start + 4, // after "```\n"
+      start: start + 4,
       end: start + 4 + selected.length,
     };
     setFormData(current => ({ ...current, content: next }));
   };
 
-  /**
-   * Returns field-level messages, or nulls when the draft is ready to send.
-   *
-   * @returns {{title: string|null, content: string|null}} Title and content error messages.
-   */
   const getFieldErrors = () => {
     const title = formData.title.trim();
     const content = formData.content.trim();
@@ -242,26 +177,13 @@ export default function PostQuestion() {
     return next;
   };
 
-  /**
-   * True when either field failed client-side validation.
-   *
-   * @param {{title: string|null, content: string|null}} next - Field errors.
-   * @returns {boolean} Whether at least one field has an error.
-   */
   const hasFieldErrors = next => Boolean(next.title || next.content);
 
-  /**
-   * Validates the draft, then asks the AI coach for tips.
-   *
-   * @returns {Promise<void>} Resolves when coaching finishes or validation fails.
-   */
   const handleCoach = async () => {
     setError(null);
     const nextErrors = getFieldErrors();
     setFieldErrors(nextErrors);
-    if (hasFieldErrors(nextErrors)) {
-      return;
-    }
+    if (hasFieldErrors(nextErrors)) return;
 
     setIsCoaching(true);
     try {
@@ -269,7 +191,6 @@ export default function PostQuestion() {
         title: formData.title.trim(),
         content: formData.content.trim(),
       });
-      // Backend wraps tips under data.data.tips — unwrap it
       setCoachFeedback(data?.data ?? data);
     } catch (err) {
       setCoachFeedback(null);
@@ -279,20 +200,12 @@ export default function PostQuestion() {
     }
   };
 
-  /**
-   * Validates the draft, posts the question, then shows the success card.
-   *
-   * @param {import('react').SubmitEvent<HTMLFormElement>} event - The submit event.
-   * @returns {Promise<void>} Resolves when posting finishes or validation fails.
-   */
   const handleSubmit = async event => {
     event.preventDefault();
     setError(null);
     const nextErrors = getFieldErrors();
     setFieldErrors(nextErrors);
-    if (hasFieldErrors(nextErrors)) {
-      return;
-    }
+    if (hasFieldErrors(nextErrors)) return;
 
     setIsSubmitting(true);
     try {
@@ -300,8 +213,10 @@ export default function PostQuestion() {
         title: formData.title.trim(),
         content: formData.content.trim(),
       });
-      setPublishedHash(created?.data?.questionHash || null);
+      const createdData = created?.data ?? null;
+      setPublishedHash(createdData?.questionHash || null);
       setSuccess('Thread published');
+      onCreated?.(createdData);
     } catch (err) {
       const message = err.message || 'Failed to post question.';
       setError(
@@ -314,11 +229,6 @@ export default function PostQuestion() {
     }
   };
 
-  /**
-   * Clears the form so the user can ask another question.
-   *
-   * @returns {void} The form is reset to a blank draft.
-   */
   const handleAskAnother = () => {
     setFormData({ title: '', content: '' });
     setFieldErrors({ title: null, content: null });
@@ -340,8 +250,8 @@ export default function PostQuestion() {
       </header>
 
       {showSuccess ? (
-        <section className={styles.postQuestion__successCard} role='status'>
-          <div className={styles.postQuestion__successIcon} aria-hidden='true'>
+        <section className={styles.postQuestion__successCard} role="status">
+          <div className={styles.postQuestion__successIcon} aria-hidden="true">
             <CheckCircle2 size={36} />
           </div>
           <h3 className={styles.postQuestion__successTitle}>Thread published</h3>
@@ -352,7 +262,7 @@ export default function PostQuestion() {
           </p>
           <div className={styles.postQuestion__successActions}>
             <button
-              type='button'
+              type="button"
               className={styles.postQuestion__textButton}
               onClick={() => navigate('/dashboard')}
             >
@@ -360,7 +270,7 @@ export default function PostQuestion() {
             </button>
             {publishedHash ? (
               <button
-                type='button'
+                type="button"
                 className={styles.postQuestion__submit}
                 onClick={() => navigate(`/questions/${publishedHash}`)}
               >
@@ -368,7 +278,7 @@ export default function PostQuestion() {
               </button>
             ) : null}
             <button
-              type='button'
+              type="button"
               className={styles.postQuestion__secondary}
               onClick={handleAskAnother}
             >
@@ -429,7 +339,7 @@ export default function PostQuestion() {
 
           <form className={styles.postQuestion__form} onSubmit={handleSubmit}>
             {error ? (
-              <p className={styles.postQuestion__banner} role='alert'>
+              <p className={styles.postQuestion__banner} role="alert">
                 {error}
               </p>
             ) : null}
@@ -437,7 +347,7 @@ export default function PostQuestion() {
             <div className={styles.postQuestion__field}>
               <label
                 className={styles.postQuestion__label}
-                htmlFor='question-title'
+                htmlFor="question-title"
               >
                 Title
               </label>
@@ -446,19 +356,19 @@ export default function PostQuestion() {
                 person.
               </p>
               <input
-                id='question-title'
+                id="question-title"
                 className={`${styles.postQuestion__input} ${
                   fieldErrors.title ? styles['postQuestion__input--invalid'] : ''
                 }`}
-                type='text'
+                type="text"
                 value={formData.title}
                 onChange={handleFieldChange('title')}
-                placeholder='e.g. How do I handle state management using Context API in React?'
+                placeholder="e.g. How do I handle state management using Context API in React?"
                 maxLength={TITLE_MAX}
                 disabled={isBusy}
               />
               {fieldErrors.title ? (
-                <p className={styles.postQuestion__fieldError} role='alert'>
+                <p className={styles.postQuestion__fieldError} role="alert">
                   {fieldErrors.title}
                 </p>
               ) : null}
@@ -467,7 +377,7 @@ export default function PostQuestion() {
             <div className={styles.postQuestion__field}>
               <label
                 className={styles.postQuestion__label}
-                htmlFor='question-content'
+                htmlFor="question-content"
               >
                 What are the details of your problem?
               </label>
@@ -485,42 +395,42 @@ export default function PostQuestion() {
                 <div className={styles.postQuestion__toolbar}>
                   <div className={styles.postQuestion__toolbarGroup}>
                     <button
-                      type='button'
+                      type="button"
                       className={styles.postQuestion__tool}
                       onMouseDown={e => e.preventDefault()}
                       onClick={() => applyMarkdown('**')}
-                      title='Bold'
+                      title="Bold"
                       disabled={isBusy}
                     >
                       <Bold size={15} />
                     </button>
                     <button
-                      type='button'
+                      type="button"
                       className={styles.postQuestion__tool}
                       onMouseDown={e => e.preventDefault()}
                       onClick={() => applyMarkdown('*')}
-                      title='Italic'
+                      title="Italic"
                       disabled={isBusy}
                     >
                       <Italic size={15} />
                     </button>
                     <span className={styles.postQuestion__toolDivider} />
                     <button
-                      type='button'
+                      type="button"
                       className={styles.postQuestion__tool}
                       onMouseDown={e => e.preventDefault()}
                       onClick={applyCodeBlock}
-                      title='Code block'
+                      title="Code block"
                       disabled={isBusy}
                     >
                       <Code size={15} />
                     </button>
                     <button
-                      type='button'
+                      type="button"
                       className={styles.postQuestion__tool}
                       onMouseDown={e => e.preventDefault()}
                       onClick={() => applyMarkdown('[', '](url)')}
-                      title='Link — or select text then paste a URL'
+                      title="Link — or select text then paste a URL"
                       disabled={isBusy}
                     >
                       <Link2 size={15} />
@@ -532,19 +442,19 @@ export default function PostQuestion() {
                 </div>
 
                 <textarea
-                  id='question-content'
+                  id="question-content"
                   ref={textareaRef}
                   className={styles.postQuestion__textarea}
                   value={formData.content}
                   onChange={handleFieldChange('content')}
                   onPaste={handleContentPaste}
-                  placeholder='Include all the information someone would need to answer your question... You can use Markdown to format your code!'
+                  placeholder="Include all the information someone would need to answer your question... You can use Markdown to format your code!"
                   rows={10}
                   disabled={isBusy}
                 />
               </div>
               {fieldErrors.content ? (
-                <p className={styles.postQuestion__fieldError} role='alert'>
+                <p className={styles.postQuestion__fieldError} role="alert">
                   {fieldErrors.content}
                 </p>
               ) : null}
@@ -553,8 +463,8 @@ export default function PostQuestion() {
             {showCoach ? (
               <section
                 className={styles.postQuestion__coach}
-                aria-live='polite'
-                aria-label='AI draft feedback'
+                aria-live="polite"
+                aria-label="AI draft feedback"
               >
                 <h3 className={styles.postQuestion__coachTitle}>AI Feedback</h3>
                 <p className={styles.postQuestion__coachText}>
@@ -571,7 +481,7 @@ export default function PostQuestion() {
 
             <div className={styles.postQuestion__coachRow}>
               <button
-                type='button'
+                type="button"
                 className={styles.postQuestion__coachButton}
                 onClick={handleCoach}
                 disabled={isBusy}
@@ -586,7 +496,7 @@ export default function PostQuestion() {
 
             <div className={styles.postQuestion__actions}>
               <button
-                type='button'
+                type="button"
                 className={styles.postQuestion__textButton}
                 onClick={() => navigate('/dashboard')}
                 disabled={isSubmitting}
@@ -594,7 +504,7 @@ export default function PostQuestion() {
                 Cancel
               </button>
               <button
-                type='submit'
+                type="submit"
                 className={styles.postQuestion__submit}
                 disabled={isBusy}
               >
@@ -614,3 +524,4 @@ export default function PostQuestion() {
     </div>
   );
 }
+
