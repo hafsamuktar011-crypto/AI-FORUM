@@ -2,11 +2,11 @@ import React from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import "./YourTopics.css";
 
-function YourTopics({ topics = [] }) {
+function YourTopics() {
   const navigate = useNavigate();
   const context = useOutletContext() || {};
   const searchQuery = context.searchQuery || "";
-
+  const topics = context.topics || [];
   // Filter topics by search bar keyword if topics are passed in
   const filteredTopics = topics.filter((topic) =>
     topic.title?.toLowerCase().includes(searchQuery.toLowerCase())
