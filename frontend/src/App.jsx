@@ -1,27 +1,36 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { AuthProvider } from "./Context/AuthContext";
-import Landing from "./pages/Landing/Landing";
-import QuestionDetail from "./pages/QuestionDetail/QuestionDetail.jsx";
-im
+import { useState } from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import Dashboard from "./pages/Dashboard/Dashboard";
+import AskQuestion from "./pages/Dashboard/AskQuestion";
 
 function App() {
+  const [topics, setTopics] = useState([]);
+
+  const handleAddTopic = ({ title, body }) => {
+    const newTopic = {
+      id: Date.now(),
+      title,
+      description: body,
+    };
+    setTopics((prev) => [newTopic, ...prev]);
+  };
+
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          <Route path="/" element={<Landing />} />
-
+      <Routes>
+        <Route element={<Dashboard />}>
+          <Route path="/" element={<Navigate to="/dashboard/your-topics" replace />} />
+          <Route path="/dashboard" element={<Navigate to="/dashboard/your-topics" replace />} />
           <Route
-            path="/questions/:questionHash"
-            element={<QuestionDetail />}
+            path="/dashboard/your-topics"
+            // element={<YourTopics topics={topics} />}
           />
-          <Route element={<Layout />}>
-  <Route path="/dashboard" element={<Dashboard />} />
-  <Route path="/questions/ask" element={<PostQuestion />} />
-</Route>
-
-        </Routes>
-      </AuthProvider>
+          <Route
+            path="/questions/ask"
+            element={<AskQuestion onSubmitQuestion={handleAddTopic} />}
+          />
+        </Route>
+      </Routes>
     </BrowserRouter>
   );
 }
