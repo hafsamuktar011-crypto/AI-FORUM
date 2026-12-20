@@ -13,7 +13,7 @@ function YourTopics({ topics = [] }) {
   );
 
   const handleNewQuestion = () => {
-    navigate("/dashboard/ask-question");
+    navigate("/questions/ask");
   };
 
   return (
