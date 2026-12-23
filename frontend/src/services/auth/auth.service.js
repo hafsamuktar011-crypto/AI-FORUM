@@ -57,6 +57,7 @@ function getStoredUser() {
     return JSON.parse(userJson);
   } catch (error) {
     // If JSON parsing fails, clear invalid data
+    console.error("Error parsing stored user data:", error);
     localStorage.removeItem("user");
     return null;
   }
