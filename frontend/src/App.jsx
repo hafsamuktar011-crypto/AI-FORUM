@@ -1,23 +1,24 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import Dashboard from "./pages/Dashboard/Dashboard";
 import AskQuestion from "./pages/Dashboard/AskQuestion";
 import ProtectedRoute from "./Components/ProtectedRoute";
 import { AuthProvider } from "./Context/AuthContext";
 
+import Landing from "./pages/Landing/Landing";
+import Auth from "./pages/Auth/Auth";
+
 function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
         <Routes>
-          <Route element={<Dashboard />}>
-            {/* Default route */}
-            <Route
-              path="/"
-              element={<Navigate to="/questions/ask" replace />}
-            />
+          {/* Public routes */}
+          <Route path="/" element={<Landing />} />
+          <Route path="/auth" element={<Auth />} />
 
-            {/* Ask Question */}
+          {/* Protected dashboard routes */}
+          <Route element={<Dashboard />}>
             <Route
               path="/questions/ask"
               element={
