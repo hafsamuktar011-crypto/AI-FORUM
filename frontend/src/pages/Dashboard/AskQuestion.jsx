@@ -7,8 +7,9 @@ function AskQuestion({ onSubmitQuestion }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async(e) => {
     e.preventDefault();
     const trimmedTitle = title.trim();
     const trimmedBody = body.trim();
@@ -26,7 +27,12 @@ function AskQuestion({ onSubmitQuestion }) {
     setError("");
 
     if (onSubmitQuestion) {
-      onSubmitQuestion({ title: trimmedTitle, body: trimmedBody });
+      setLoading(true);
+      try {
+        await onSubmitQuestion({ title: trimmedTitle, body: trimmedBody });
+      } finally {
+        setLoading(false);
+      }
     } else {
       console.log("New question submitted:", {
         title: trimmedTitle,
@@ -136,8 +142,8 @@ function AskQuestion({ onSubmitQuestion }) {
           >
             Cancel
           </button>
-          <button type="submit" className="btn-submit-question">
-            Post Your Question
+          <button type="submit" className="btn-submit-question" disabled={loading}>
+            {loading ? "Posting..." : "Post Your Question"}
           </button>
         </div>
       </form>

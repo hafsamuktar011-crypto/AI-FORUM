@@ -2,8 +2,9 @@ import { useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Dashboard from "./pages/Dashboard/Dashboard";
 import AskQuestion from "./pages/Dashboard/AskQuestion";
-import YourTopics from "./pages/Dashboard/YourTopics";
+// import YourTopics from "./pages/Dashboard/YourTopics";
 import mockTopics from "./data/mockTopics";
+import ProtectedRoute from "./Components/ProtectedRoute";
 
 function App() {
   const [topics, setTopics] = useState(mockTopics);
@@ -26,21 +27,17 @@ function App() {
             path="/"
             element={<Navigate to="/dashboard/your-topics" replace />}
           />
-
+          {/* ask question */}
           <Route
-            path="/dashboard"
-            element={<Navigate to="/dashboard/your-topics" replace />}
-          />
+          path="/questions/ask"
+          element={<ProtectedRoute>   
+            <AskQuestion onSubmitQuestion={handleAddTopic} />
+          </ProtectedRoute>}/>
 
-          <Route
-            path="/dashboard/your-topics"
-            element={<YourTopics topics={topics} />}
-          />
+          
 
-          <Route
-            path="/questions/ask"
-            element={<AskQuestion onSubmitQuestion={handleAddTopic} />}
-          />
+          
+
         </Route>
       </Routes>
     </BrowserRouter>
