@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { apiClient } from "../../../src/services/core/api.client.js"; 
 import { useNavigate } from "react-router-dom";
 import "./AskQuestion.css";
 
@@ -25,22 +26,27 @@ function AskQuestion({ onSubmitQuestion }) {
     }
 
     setError("");
+    setLoading(true);
 
-    if (onSubmitQuestion) {
-      setLoading(true);
-      try {
-        await onSubmitQuestion({ title: trimmedTitle, body: trimmedBody });
-      } finally {
-        setLoading(false);
-      }
-    } else {
-      console.log("New question submitted:", {
-        title: trimmedTitle,
-        body: trimmedBody,
-      });
+    try{
+      const res=await apiClient.post("/api/questions",
+         { title: trimmedTitle, 
+          body: trimmedBody });
+    
+    if(onSubmitQuestion){
+      await onSubmitQuestion(res.data);
+    } 
+  navigate("/dashboard/your-topics"); 
+}
+    catch(err){
+      const errorMessage = err.response?.data?.message ||
+                           err.response?.data?.error ||
+                          "Failed to submit question. Please try again.";
+      setError(errorMessage);
     }
-
-    navigate("/dashboard/your-topics");
+    finally{
+      setLoading(false);
+    }
   };
 
   return (
@@ -142,7 +148,9 @@ function AskQuestion({ onSubmitQuestion }) {
           >
             Cancel
           </button>
-          <button type="submit" className="btn-submit-question" disabled={loading}>
+          <button type="submit" 
+             className="btn-submit-question" 
+             disabled={loading}>
             {loading ? "Posting..." : "Post Your Question"}
           </button>
         </div>
