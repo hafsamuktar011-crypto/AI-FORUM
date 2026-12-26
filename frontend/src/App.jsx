@@ -12,15 +12,15 @@ function App() {
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/auth" element={<Auth />} />
-
           <Route
-            path="/questions/:questionHash"
+            path="/question/:questionHash"
             element={
               <ProtectedRoute>
                 <QuestionDetail />
               </ProtectedRoute>
             }
           />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

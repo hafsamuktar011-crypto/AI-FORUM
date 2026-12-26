@@ -290,7 +290,8 @@ function LoadingSkeleton() {
 }
 
 export default function QuestionDetail() {
-  const { questionHash } = useParams();
+  const { questionHash: routeQuestionHash } = useParams();
+  const questionHash = routeQuestionHash || "demo123456789012";
   const navigate = useNavigate();
   const { user: contextUser, logout } = useAuth();
   const user = contextUser || authService.getStoredUser();
