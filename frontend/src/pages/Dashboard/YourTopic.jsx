@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
-import "./YourTopics.css";
+import "./YourTopic.css"
 
 function YourTopics() {
   const navigate = useNavigate();
