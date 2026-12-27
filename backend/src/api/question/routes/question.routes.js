@@ -6,6 +6,8 @@ import {
   getSingleQuestionValidation,
   // T-17
   generateQuestionDraftCoachValidation,
+  //T-11
+  searchQuestionsValidation,
 } from "../validation/question.validation.js";
 import {
   createQuestionController,
@@ -14,6 +16,8 @@ import {
   // T-17
   generateQuestionDraftCoachController,
 } from "../controller/question.controller.js";
+
+import { searchQuestionsController } from "../controller/search.controller.js";
 
 export const questionRouter = Router();
 
@@ -25,6 +29,9 @@ questionRouter.post("/", createQuestionValidation, createQuestionController);
 
 // T-10: GET /api/questions
 questionRouter.get("/", getQuestionsValidation, getQuestionsController);
+
+// T-11: GET /api/questions/search
+router.get("/search", searchQuestionsValidation, searchQuestionsController);
 
 // T-10: GET /api/questions/:questionHash
 questionRouter.get(
