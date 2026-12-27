@@ -2,7 +2,7 @@ import { safeExecute } from "../../../../db/config.js";
 import { cosineSimilarity } from "../../../utils/similarity.js";
 import {
     generateQuestionEmbedding,
-    normalizeWhitespace,
+    normalizeQuestionText,
 } from "./vector.service.js";
 
 const DEFAULT_K = 5;
