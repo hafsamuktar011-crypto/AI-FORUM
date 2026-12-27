@@ -8,6 +8,7 @@ import {
   generateQuestionDraftCoachValidation,
   //T-11
   searchQuestionsValidation,
+  similarQuestionsValidation,
 } from "../validation/question.validation.js";
 import {
   createQuestionController,
@@ -17,7 +18,10 @@ import {
   generateQuestionDraftCoachController,
 } from "../controller/question.controller.js";
 
-import { searchQuestionsController } from "../controller/search.controller.js";
+import {
+  searchQuestionsController,
+  findSimilarQuestionsController,
+} from "../controller/search.controller.js";
 
 export const questionRouter = Router();
 
@@ -31,7 +35,14 @@ questionRouter.post("/", createQuestionValidation, createQuestionController);
 questionRouter.get("/", getQuestionsValidation, getQuestionsController);
 
 // T-11: GET /api/questions/search
-router.get("/search", searchQuestionsValidation, searchQuestionsController);
+questionRouter.get("/search", searchQuestionsValidation, searchQuestionsController);
+
+// T-11: GET /api/questions/:questionHash/similar
+questionRouter.get(
+  "/:questionHash/similar",
+  similarQuestionsValidation,
+  findSimilarQuestionsController,
+);
 
 // T-10: GET /api/questions/:questionHash
 questionRouter.get(

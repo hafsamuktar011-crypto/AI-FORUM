@@ -4,6 +4,7 @@ import {
     generateQuestionEmbedding,
     normalizeQuestionText,
 } from "./vector.service.js";
+import { NotFoundError } from "../../../utils/errors/index.js";
 
 const DEFAULT_K = 5;
 const DEFAULT_THRESHOLD = 0.7;
@@ -85,6 +86,41 @@ export const searchQuestionsService = async ({ q, k, threshold }) => {
         data: results,
         meta: {
             query: searchText,
+            k: finalK,
+            threshold: finalThreshold,
+            total: results.length,
+        },
+    };
+};
+
+// T-11: Find similar questions
+export const findSimilarQuestionsService = async ({
+    questionHash,
+    k,
+    threshold,
+}) => {
+    const finalK = k ?? DEFAULT_K;
+    const finalThreshold = threshold ?? DEFAULT_THRESHOLD;
+
+    const rows = await getReadyVectors();
+    const target = rows.find((row) => row.questionHash === questionHash);
+
+    if (!target) {
+        throw new NotFoundError("Question not found or its embedding is not ready");
+    }
+
+    const results = rankBySimilarity({
+        queryVector: target.embedding,
+        rows,
+        k: finalK,
+        threshold: finalThreshold,
+        excludeId: target.id,
+    });
+
+    return {
+        data: results,
+        meta: {
+            questionHash,
             k: finalK,
             threshold: finalThreshold,
             total: results.length,

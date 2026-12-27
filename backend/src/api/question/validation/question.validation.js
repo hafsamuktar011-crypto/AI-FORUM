@@ -98,3 +98,25 @@ export const searchQuestionsValidation = [
 
   validationErrorHandler,
 ];
+
+// T-11: GET /api/questions/:questionHash/similar
+export const similarQuestionsValidation = [
+  param("questionHash")
+    .trim()
+    .matches(/^[a-f0-9]{16}$/)
+    .withMessage("Question hash must be a 16-character lowercase hex string"),
+
+  query("k")
+    .optional()
+    .isInt({ min: 1, max: 20 })
+    .withMessage("k must be a whole number between 1 and 20")
+    .toInt(),
+
+  query("threshold")
+    .optional()
+    .isFloat({ min: 0, max: 1 })
+    .withMessage("threshold must be a number between 0 and 1")
+    .toFloat(),
+
+  validationErrorHandler,
+];
