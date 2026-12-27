@@ -4,7 +4,6 @@ import ProtectedRoute from "./Components/ProtectedRoute.jsx";
 import Landing from "./pages/Landing/Landing.jsx";
 import Auth from "./pages/Auth/Auth.jsx";
 import QuestionDetail from "./pages/QuestionDetail/QuestionDetail.jsx";
-import mockTopics from "./data/mockTopic.js";
 
 function App() {
   return (
