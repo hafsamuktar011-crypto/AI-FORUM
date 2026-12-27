@@ -60,3 +60,34 @@ export const rankBySimilarity = ({
         .sort((a, b) => b.score - a.score)
         .slice(0, k);
 };
+
+// T-11: Semantic search for questions
+export const searchQuestionsService = async ({ q, k, threshold }) => {
+    const searchText = normalizeQuestionText({ title: q });
+    const finalK = k ?? DEFAULT_K;
+    const finalThreshold = threshold ?? DEFAULT_THRESHOLD;
+
+    const { embedding: queryVector } = await generateQuestionEmbedding(
+        searchText,
+        { taskType: "RETRIEVAL_QUERY" }
+    );
+
+    const rows = await getReadyVectors();
+
+    const results = rankBySimilarity({
+        queryVector,
+        rows,
+        k: finalK,
+        threshold: finalThreshold,
+    });
+
+    return {
+        data: results,
+        meta: {
+            query: searchText,
+            k: finalK,
+            threshold: finalThreshold,
+            total: results.length,
+        },
+    };
+};
