@@ -14,23 +14,12 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
+          <Route>
           {/* Public Routes */}
           <Route path="/" element={<Landing />} />
           <Route path="/auth" element={<Auth />} />
 
-          {/* Protected Dashboard */}
-          <Route
-            element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            }
-          >
-            <Route index element={<Navigate to="/my-questions" replace />} />
-
-            {/* Your Topics */}
-            <Route path="my-questions" element={<YourTopics />} />
-
+         
             {/* Question Details */}
             <Route
               path="my-questions/:questionHash"
