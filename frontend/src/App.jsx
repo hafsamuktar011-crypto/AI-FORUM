@@ -53,7 +53,8 @@ function App() {
             <Route path="/my-questions" 
             element={<Yourtopics />} />
 
-           
+           </Route>
+
             {/* unknown routes */}
             <Route path="*" element={<Navigate to="/" replace />} />
 
