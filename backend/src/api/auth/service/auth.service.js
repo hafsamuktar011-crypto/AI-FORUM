@@ -1,3 +1,7 @@
+import bcrypt from "bcryptjs";
+import { safeExecute } from "../../../../db/config.js";
+import { BadRequestError } from "../../../utils/errors/index.js";
+
 /**
  * Authenticates a user and generates a JWT token.
  *
@@ -10,18 +14,18 @@
 export const loginService = async ({ email, password }) => {
   const normalizedEmail = normalizeEmail(email);
   const sql =
-    'SELECT user_id, first_name, last_name, email, password_hash FROM users WHERE email = ? LIMIT 1';
+    "SELECT user_id, first_name, last_name, email, password_hash FROM users WHERE email = ? LIMIT 1";
   const rows = await safeExecute(sql, [normalizedEmail]);
 
   if (rows.length === 0) {
-    throw new UnauthenticatedError('Invalid email or password');
+    throw new UnauthenticatedError("Invalid email or password");
   }
 
   const user = rows[0];
   const isMatch = await bcrypt.compare(password, user.password_hash);
 
   if (!isMatch) {
-    throw new UnauthenticatedError('Invalid email or password');
+    throw new UnauthenticatedError("Invalid email or password");
   }
 
   const payload = {
@@ -42,10 +46,6 @@ export const loginService = async ({ email, password }) => {
     token,
   };
 };
-
-import bcrypt from "bcryptjs";
-import { safeExecute } from "../../../../db/config.js";
-import { BadRequestError } from "../../../utils/errors/index.js";
 
 const normalizeEmail = (email) => email.trim().toLowerCase();
 
@@ -71,9 +71,7 @@ export const registerService = async ({
   const userExists = await checkUserExists(normalizedEmail);
 
   if (userExists) {
-    throw new BadRequestError(
-      "User already exists with this email."
-    );
+    throw new BadRequestError("User already exists with this email.");
   }
 
   // Generate a random salt
@@ -97,9 +95,7 @@ export const registerService = async ({
     ]);
   } catch (error) {
     if (error?.code === "ER_DUP_ENTRY") {
-      throw new BadRequestError(
-        "User already exists with this email."
-      );
+      throw new BadRequestError("User already exists with this email.");
     }
 
     throw error;
