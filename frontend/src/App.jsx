@@ -4,6 +4,9 @@ import ProtectedRoute from "./Components/ProtectedRoute.jsx";
 import Landing from "./pages/Landing/Landing.jsx";
 import Auth from "./pages/Auth/Auth.jsx";
 import QuestionDetail from "./pages/QuestionDetail/QuestionDetail.jsx";
+import Dashboard from "./pages/Dashboard/Dashboard.jsx";
+import AskQuestion from "../src/pages/Dashboard/AskQuestion.jsx"
+import {AuthProvider} from "../src/Context/AuthContext.jsx"
 
 function App() {
   return (

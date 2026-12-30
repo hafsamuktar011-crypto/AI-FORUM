@@ -38,7 +38,7 @@ function Dashboard() {
             <span className="nav-icon">⊞</span> Home
           </NavLink>
           <NavLink
-            to="/dashboard/your-topics"
+            to="/my-questions"
             className={({ isActive }) => (isActive ? "nav-item active" : "nav-item")}
           >
             <span className="nav-icon">💬</span> Your Topics
