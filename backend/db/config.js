@@ -6,7 +6,7 @@ import mysql from "mysql2/promise";
 export const db = mysql.createPool({
   host: process.env.DB_HOST || "localhost",
   user: process.env.DB_USER || "ai_admin",
-  password: process.env.DB_PASS || "",
+  password: process.env.DB_PASS || '',
   database: process.env.DB_NAME || "ai-powered-forum",
 });
 
