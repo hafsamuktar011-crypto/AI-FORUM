@@ -5,7 +5,7 @@ import { authService } from "../services/auth/auth.service.js";
 const AuthContext = createContext(undefined);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(authService.getStoredUser());
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 

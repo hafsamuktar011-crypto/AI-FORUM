@@ -1,8 +1,11 @@
 import React, { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import "./Dashboard.css";
+import {useAuth} from "../../../src/Context/AuthContext.jsx";
 
-function Dashboard({ user = { name: "Almaz Abebe", role: "Learner", initials: "AA" }, onLogout }) {
+
+function Dashboard() {
+  const {user, logout} = useAuth();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -11,11 +14,7 @@ function Dashboard({ user = { name: "Almaz Abebe", role: "Learner", initials: "A
   };
 
   const handleLogoutClick = () => {
-    if (onLogout) {
-      onLogout();
-    } else {
-      navigate("/login");
-    }
+   logout();
   };
 
   return (
