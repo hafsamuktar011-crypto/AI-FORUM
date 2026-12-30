@@ -26,6 +26,10 @@ function App() {
           />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        <Route element={<ProtectedRoute><Dashboard /></ProtectedRoute>}>
+             <Route path="/my-questions" element={<MyQuestions />} />
+              <Route path="/questions/ask" element={<AskQuestion />} />
+        </Route>
       </AuthProvider>
     </BrowserRouter>
   );
