@@ -9,7 +9,7 @@ import Dashboard from "./pages/Dashboard/Dashboard.jsx";
 import DashboardHome from "./pages/Dashboard/DashboardHome.jsx";
 
 import AskQuestion from "../src/pages/Dashboard/AskQuestion.jsx"
-import AskQuestionPage from "./pages/Dashboard/AskQuestion.jsx";
+import Yourtopics from "../src/pages/Dashboard/yourTopics.jsx"
 
 function App() {
   return (
@@ -29,25 +29,35 @@ function App() {
           />
           <Route path="*" element={<Navigate to="/" replace />} />
 
-          {/* Protected routes */}
-          <Route>
-            {/* protected dashboard routes */}
-            <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-            {/* dashboard home */}
-            <Route path="/dashboard/home" element={<ProtectedRoute><DashboardHome /></ProtectedRoute>} />
+          {/* Protected dashboard layout*/}
+          <Route  element={
+            <ProtectedRoute>
+            <Dashboard />
+            </ProtectedRoute>
+          }
+          >
+            {/*dashboard home */}
+            <Route path="/dashboard"
+             element={<Navigate to="/dashboard/home" replace />} 
+             />
+            <Route path="/dashboard/home" 
+            element={<DashboardHome/>}/>
+
+
             {/* ask question */}
-            <Route path="/questions/ask" element={<ProtectedRoute><AskQuestion /></ProtectedRoute>} />
+            <Route path="/questions/ask" 
+            element={<AskQuestion />}
+             />
 
             {/* your topics */}
-            <Route path="/my-questions" element={<ProtectedRoute><DashboardHome /></ProtectedRoute>} />
+            <Route path="/my-questions" 
+            element={<Yourtopics />} />
 
-            {/* knowledge base */}
-            <Route path="/dashboard/knowledge-base" element={<ProtectedRoute><DashboardHome /></ProtectedRoute>} />
-
+           
             {/* unknown routes */}
             <Route path="*" element={<Navigate to="/" replace />} />
 
-          </Route>
+          
         </Routes>
         
       </AuthProvider>
