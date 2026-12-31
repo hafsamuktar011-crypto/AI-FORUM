@@ -27,6 +27,9 @@ export const loginController = async (req, res, next) => {
   }
 };
 
+
+
+
 export const registerController = async (req, res, next) => {
   try {
     const { firstName, lastName, email, password } = req.body;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./QuestionDetail.module.css";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -27,14 +27,8 @@ import {
 const MIN_ANSWER_LENGTH = 20;
 
 function displayName(person) {
-  if (!person) return "Forum member";
-  const name = [
-    person.firstName ?? person.first_name,
-    person.lastName ?? person.last_name,
-  ]
-    .filter(Boolean)
-    .join(" ");
-  return name || person.name || person.username || "Forum member";
+  const name = [person?.firstName, person?.lastName].filter(Boolean).join(" ");
+  return name || "Forum member";
 }
 
 function initials(name) {
@@ -66,19 +60,66 @@ function safeLink(rawUrl) {
   }
 }
 
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function htmlToMarkdown(html) {
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+
+  const convert = (node) => {
+    if (node.nodeType === Node.TEXT_NODE) return node.nodeValue ?? "";
+    if (node.nodeType !== Node.ELEMENT_NODE) return "";
+
+    const children = Array.from(node.childNodes, convert).join("");
+    switch (node.tagName.toLowerCase()) {
+      case "strong":
+      case "b":
+        return `**${children}**`;
+      case "em":
+      case "i":
+        return `*${children}*`;
+      case "code":
+        return `\`${children}\``;
+      case "pre":
+        return `\n\`\`\`\n${node.textContent ?? ""}\n\`\`\`\n`;
+      case "a": {
+        const href = safeLink(node.getAttribute("href") ?? "");
+        return href ? `[${children}](${href})` : children;
+      }
+      case "br":
+        return "\n";
+      case "li":
+        return `- ${children}\n`;
+      case "p":
+      case "div":
+        return `${children}\n\n`;
+      default:
+        return children;
+    }
+  };
+
+  return Array.from(parsed.body.childNodes, convert).join("").trimEnd();
+}
+
 function renderInline(text, keyPrefix) {
   const pieces = text.split(
     /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g,
   );
   return pieces.map((piece, index) => {
     const key = `${keyPrefix}-${index}`;
-    if (piece.startsWith("**") && piece.endsWith("**")) {
+    if (/^\*\*[^*]+\*\*$/.test(piece)) {
       return <strong key={key}>{piece.slice(2, -2)}</strong>;
     }
-    if (piece.startsWith("*") && piece.endsWith("*")) {
+    if (/^\*[^*]+\*$/.test(piece)) {
       return <em key={key}>{piece.slice(1, -1)}</em>;
     }
-    if (piece.startsWith("`") && piece.endsWith("`")) {
+    if (/^`[^`]+`$/.test(piece)) {
       return (
         <code key={key} className={styles.utility1}>
           {piece.slice(1, -1)}
@@ -206,6 +247,7 @@ function MarkdownContent({ content }) {
       );
       return;
     }
+    flushList();
     paragraph.push(line);
   });
   flushParagraph();
@@ -248,7 +290,8 @@ function LoadingSkeleton() {
 }
 
 export default function QuestionDetail() {
-  const { questionHash } = useParams();
+  const { questionHash: routeQuestionHash } = useParams();
+  const questionHash = routeQuestionHash || "demo123456789012";
   const navigate = useNavigate();
   const { user: contextUser, logout } = useAuth();
   const user = contextUser || authService.getStoredUser();
@@ -264,79 +307,101 @@ export default function QuestionDetail() {
   const [formSuccess, setFormSuccess] = useState("");
   const textareaRef = useRef(null);
 
+  const requestIdRef = useRef(0);
+
   const loadQuestion = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     setLoading(true);
     setLoadError("");
     try {
-      const result = await getSingleQuestion(questionHash);
-      const payload = result?.data ?? result;
-      const loadedQuestion =
-        payload?.question ??
-        payload?.data?.question ??
-        payload?.data ??
-        payload;
+      const { question: loadedQuestion, answers: loadedAnswers } =
+        (await getSingleQuestion(questionHash)) ?? {};
+      if (requestId !== requestIdRef.current) return; // stale response
       if (!loadedQuestion || typeof loadedQuestion !== "object")
         throw new Error("Question details were not found.");
       setQuestion(loadedQuestion);
-      setAnswers(
-        payload?.answers ??
-          payload?.data?.answers ??
-          loadedQuestion.answers ??
-          [],
-      );
+      setAnswers(Array.isArray(loadedAnswers) ? loadedAnswers : []);
     } catch (error) {
+      if (requestId !== requestIdRef.current) return;
       setLoadError(
-        error.response?.data?.message ||
+        error.response?.data?.msg ||
           error.message ||
           "Failed to load question details.",
       );
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) setLoading(false);
     }
   }, [questionHash]);
 
   useEffect(() => {
+    // Navigating between questions reuses this component: reset the old draft/state.
+    setQuestion(null);
+    setAnswers([]);
+    setAnswerText("");
+    setFitResult(null);
+    setFormError("");
+    setFormSuccess("");
     loadQuestion();
+    return () => {
+      requestIdRef.current += 1;
+    };
   }, [loadQuestion]);
 
-  const author =
-    question?.author ??
-    question?.user ??
-    question?.authorDetails ??
-    question ??
-    {};
+  const author = question?.author;
   const authorName = displayName(author);
-  const authorId =
-    question?.user_id ?? question?.userId ?? author?.id ?? author?.user_id;
-  const currentUserId = user?.id ?? user?.user_id ?? user?.userId;
   const isOwnQuestion =
-    authorId != null &&
-    currentUserId != null &&
-    String(authorId) === String(currentUserId);
+    author?.id != null &&
+    user?.id != null &&
+    String(author.id) === String(user.id);
   const answerLength = answerText.trim().length;
   const canSubmit =
     answerLength >= MIN_ANSWER_LENGTH && !posting && !isOwnQuestion;
   const answerCount = answers.length;
-  const relatedQuestions = useMemo(
-    () => question?.relatedQuestions ?? question?.related_questions ?? [],
-    [question],
-  );
+  const relatedQuestions = question?.relatedQuestions ?? [];
 
-  const insertMarkdown = (before, after = before) => {
-    const field = textareaRef.current;
-    if (!field) return;
-    const start = field.selectionStart;
-    const end = field.selectionEnd;
-    const selected = answerText.slice(start, end) || "text";
-    const updated = `${answerText.slice(0, start)}${before}${selected}${after}${answerText.slice(end)}`;
-    setAnswerText(updated);
-    requestAnimationFrame(() => {
-      field.focus();
-      field.setSelectionRange(
-        start + before.length,
-        start + before.length + selected.length,
-      );
-    });
+  const applyEditorCommand = (command, value) => {
+    const editor = textareaRef.current;
+    if (!editor) return;
+    editor.focus();
+    document.execCommand(command, false, value);
+    setAnswerText(htmlToMarkdown(editor.innerHTML));
+  };
+
+  const insertEditorLink = () => {
+    const editor = textareaRef.current;
+    if (!editor) return;
+    const selection = window.getSelection();
+    const savedRange =
+      selection?.rangeCount && editor.contains(selection.anchorNode)
+        ? selection.getRangeAt(0).cloneRange()
+        : null;
+    const selectedText = savedRange?.toString() || "";
+    const rawUrl = window.prompt("Enter a link URL:", "https://");
+    if (!rawUrl) return;
+    const href = safeLink(rawUrl.trim());
+    if (!href) {
+      setFormError("Enter a valid http, https, or mailto link.");
+      return;
+    }
+
+    editor.focus();
+    if (savedRange) {
+      selection.removeAllRanges();
+      selection.addRange(savedRange);
+    }
+    const linkText = selectedText || href;
+    document.execCommand(
+      "insertHTML",
+      false,
+      `<a href="${escapeHtml(href)}">${escapeHtml(linkText)}</a>`,
+    );
+    setAnswerText(htmlToMarkdown(editor.innerHTML));
+  };
+
+  const handlePaste = (event) => {
+    event.preventDefault();
+    const text = event.clipboardData.getData("text/plain");
+    document.execCommand("insertText", false, text);
   };
 
   const handleCheckFit = async () => {
@@ -348,24 +413,18 @@ export default function QuestionDetail() {
     setFormError("");
     setFormSuccess("");
     try {
-      const result = await assessAnswerFit(questionHash, answerText.trim());
-      const feedback =
-        result?.data?.fit ??
-        result?.fit ??
-        result?.data?.result ??
-        result?.result ??
-        result?.data ??
-        result;
-      setFitResult({
-        strength: feedback?.strength ?? feedback?.level ?? "unknown",
-        note: feedback?.note ?? feedback?.message ?? "",
-      });
+      const evaluation = await assessAnswerFit(questionHash, answerText.trim());
+      const score = Number(evaluation?.score);
+      const strength = Number.isNaN(score)
+        ? "unknown"
+        : score >= 80
+          ? "strong"
+          : score >= 60
+            ? "partial"
+            : "weak";
+      setFitResult({ strength, note: evaluation?.feedback });
     } catch (error) {
-      setFormError(
-        error.response?.data?.message ||
-          error.message ||
-          "Unable to check answer fit. Please try again.",
-      );
+      setFormError(error.response?.data?.msg || error.message);
     } finally {
       setCheckingFit(false);
     }
@@ -382,40 +441,31 @@ export default function QuestionDetail() {
     setFormError("");
     setFormSuccess("");
     try {
-      const result = await postAnswer(
-        question?.id ?? question?.question_id,
-        answerText.trim(),
-      );
-      const created =
-        result?.data?.answer ?? result?.data ?? result?.answer ?? result;
-      const fallback = {
-        content: answerText.trim(),
-        author: user,
-        created_at: new Date().toISOString(),
-      };
+      const text = answerText.trim();
+      const posted = await postAnswer(questionHash, text);
+      const created = posted && typeof posted === "object" ? posted : {};
       setAnswers((current) => [
         ...current,
         {
-          ...fallback,
-          ...(created && typeof created === "object" ? created : {}),
+          ...created,
+          content: created.content ?? created.answer ?? text,
+          createdAt:
+            created.createdAt ?? created.created_at ?? new Date().toISOString(),
+          author: user,
         },
       ]);
       setAnswerText("");
+      if (textareaRef.current) textareaRef.current.innerHTML = "";
       setFitResult(null);
       setFormSuccess("Your answer has been posted.");
     } catch (error) {
-      setFormError(
-        error.response?.data?.message ||
-          error.message ||
-          "Failed to post answer. Please try again.",
-      );
+      setFormError(error.response?.data?.msg || error.message);
     } finally {
       setPosting(false);
     }
   };
 
-  const authorDate =
-    question?.created_at ?? question?.createdAt ?? question?.date;
+  const authorDate = question?.createdAt;
 
   return (
     <div className={styles.utility21}>
@@ -696,11 +746,15 @@ export default function QuestionDetail() {
                     )}
                     <div className={styles.utility84}>
                       <div className={styles.utility85}>
-                        <div className={styles.utility86}>
+                        <div
+                          className={styles.utility86}
+                          onMouseDown={(event) => event.preventDefault()}
+                        >
                           <button
                             type="button"
                             aria-label="Bold"
-                            onClick={() => insertMarkdown("**")}
+                            title="Bold"
+                            onClick={() => applyEditorCommand("bold")}
                             className={styles.utility87}
                           >
                             <Bold size={16} />
@@ -708,7 +762,8 @@ export default function QuestionDetail() {
                           <button
                             type="button"
                             aria-label="Italic"
-                            onClick={() => insertMarkdown("*", "*")}
+                            title="Italic"
+                            onClick={() => applyEditorCommand("italic")}
                             className={styles.utility87}
                           >
                             <Italic size={16} />
@@ -717,7 +772,10 @@ export default function QuestionDetail() {
                           <button
                             type="button"
                             aria-label="Code"
-                            onClick={() => insertMarkdown("```\n", "\n```")}
+                            title="Code block"
+                            onClick={() =>
+                              applyEditorCommand("formatBlock", "pre")
+                            }
                             className={styles.utility87}
                           >
                             <Braces size={16} />
@@ -725,30 +783,35 @@ export default function QuestionDetail() {
                           <button
                             type="button"
                             aria-label="Link"
-                            onClick={() =>
-                              insertMarkdown("[", "](https://example.com)")
-                            }
+                            title="Link"
+                            onClick={insertEditorLink}
                             className={styles.utility87}
                           >
                             <Link2 size={16} />
                           </button>
                         </div>
                         <span className={styles.utility78}>
-                          {answerText.length} characters
+                          {answerLength} characters
                         </span>
                       </div>
-                      <textarea
+                      <div
                         ref={textareaRef}
-                        value={answerText}
-                        onChange={(event) => {
-                          setAnswerText(event.target.value);
+                        contentEditable
+                        suppressContentEditableWarning
+                        role="textbox"
+                        aria-label="Your answer"
+                        aria-multiline="true"
+                        onInput={(event) => {
+                          setAnswerText(
+                            htmlToMarkdown(event.currentTarget.innerHTML),
+                          );
                           setFitResult(null);
                           setFormError("");
                           setFormSuccess("");
                         }}
-                        placeholder="Type your answer here... You can use Markdown to format your code!"
-                        rows={9}
+                        onPaste={handlePaste}
                         className={styles.utility89}
+                        data-placeholder="Type your answer here... Use the toolbar to format your answer."
                       />
                     </div>
                     {fitResult && (

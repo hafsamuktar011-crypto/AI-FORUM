@@ -5,10 +5,11 @@ import { authService } from "../services/auth/auth.service.js";
 const AuthContext = createContext(undefined);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(authService.getStoredUser());
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
+  // The context calls the registration function from authService
   const register = async (userData) => {
     setLoading(true);
     try {
@@ -44,7 +45,7 @@ export function AuthProvider({ children }) {
     logout,
     isAuthenticated: !!user,
   };
-
+// provider makes the context available to all child components 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

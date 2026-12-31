@@ -1,25 +1,18 @@
+// Live API implementation. Uncomment these functions to use the backend.
 import { apiClient } from "../core/api.client.js";
 
-/** Ask the API to evaluate how relevant an answer draft is to a question. */
-export async function assessAnswerFit(questionHash, answerText) {
-  const response = await apiClient.post(
-    `/api/questions/${encodeURIComponent(questionHash)}/answer-fit`,
-    { answerText },
-  );
-
-  return response.data;
+export async function assessAnswerFit(questionHash, answerContent) {
+  const response = await apiClient.post("/api/answers/evaluate", {
+    questionHash,
+    answerContent,
+  });
+  return response.data.data;
 }
 
-
-
-// Create an answer for the specified question. */
-export async function postAnswer(questionId, content) {
+export async function postAnswer(questionHash, content) {
   const response = await apiClient.post("/api/answers", {
-    questionId,
+    questionHash,
     content,
   });
-
-  return response.data;
+  return response.data.data?.answer ?? response.data.data;
 }
-
-
